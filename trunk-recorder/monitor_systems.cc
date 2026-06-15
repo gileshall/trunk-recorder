@@ -237,6 +237,8 @@ void print_status(std::vector<Source *> &sources, std::vector<System *> &systems
   }
 }
 
+static const long PHANTOM_CALL_TIMEOUT_S = 60;
+
 void manage_conventional_call(Call *call, Config &config) {
 
   if (call->get_recorder()) {
@@ -286,6 +288,15 @@ void manage_conventional_call(Call *call, Config &config) {
       BOOST_LOG_TRIVIAL(trace) << "[" << call->get_short_name() << "]\t\033[0;34m" << call->get_call_num() << "C\033[0m Starting P25 Convetional Recorder ";
 
       // plugman_setup_recorder((Recorder *)recorder->get());
+    } else if (call->elapsed() > PHANTOM_CALL_TIMEOUT_S) {
+      BOOST_LOG_TRIVIAL(info) << "[" << call->get_short_name() << "]\t\033[0;34m" << call->get_call_num() << "C\033[0m Phantom recycle (elapsed " << call->elapsed() << "s, no samples)";
+      Recorder *recorder = call->get_recorder();
+      call->conclude_call();
+      call->restart_call();
+      if (recorder != NULL) {
+        plugman_setup_recorder(recorder);
+        plugman_call_start(call);
+      }
     }
   }
 }
